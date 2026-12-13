@@ -219,13 +219,13 @@ class WorkflowBoundaryTests(unittest.TestCase):
                 result=subprocess.run([sys.executable,'-c',checker,str(report),status,'api'],capture_output=True)
                 self.assertEqual(result.returncode==0,attack is None)
 
-    def test_unmeasured_source_cannot_even_prepare_publication(self):
+    def test_outside_authorized_public_push_cannot_prepare_publication(self):
         root=Path(__file__).resolve().parents[1]
         sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip()
         with tempfile.TemporaryDirectory() as directory:
             result=subprocess.run([sys.executable,'devtools/build-prebuilt.py'],cwd=root,capture_output=True,text=True,
                 env={**os.environ,'GITHUB_SHA':sha,'GITHUB_RUN_ID':'12','GITHUB_RUN_ATTEMPT':'2',
-                     'RUNNER_TEMP':directory,'ARTIFACT_STORAGE_APPROVED':'true'})
+                     'RUNNER_TEMP':directory,'ARTIFACT_STORAGE_APPROVED':'true','GITHUB_EVENT_NAME':'pull_request'})
             self.assertNotEqual(result.returncode,0)
             self.assertFalse((Path(directory)/'factlens-release').exists())
 

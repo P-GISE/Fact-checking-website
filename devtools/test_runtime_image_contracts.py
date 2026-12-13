@@ -31,7 +31,7 @@ class RuntimeImageContracts(unittest.TestCase):
 
     def test_web_patches_vendor_runtime_without_changing_configuration(self):
         source=(ROOT/'docker/web.Dockerfile').read_text()
-        self.assertIn('FROM nginxinc/nginx-unprivileged:stable-alpine',source)
+        self.assertRegex(source, r'FROM nginxinc/nginx-unprivileged:1\.31\.7-alpine3\.24@sha256:[0-9a-f]{64}\n')
         self.assertIn('apk upgrade --no-cache',source)
         self.assertIn('COPY docker/${NGINX_CONFIG} /etc/nginx/conf.d/default.conf',source)
         self.assertTrue(source.rstrip().endswith('USER nginx'))

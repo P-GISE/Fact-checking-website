@@ -1,5 +1,5 @@
 {
-  "kind": "ci-pilot-only",
+  "kind": "ci-isolated-import-only",
   "version": "29.1.3",
   "image": "docker.io/library/docker@sha256:64d6ee47ea821c986467199baa162f5ac8cde3f57b719f18e23f3ed7a7444131",
   "platform": "linux/amd64",

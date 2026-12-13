@@ -8,7 +8,7 @@ import sys
 
 
 def verify(directory,profile):
-    if (profile.get('kind')!='ci-pilot-only' or profile.get('version')!='29.1.3'
+    if (profile.get('kind')!='ci-isolated-import-only' or profile.get('version')!='29.1.3'
             or profile.get('platform')!='linux/amd64' or profile.get('memory_max_bytes')!=3*1024**3):
         raise ValueError('Invalid pilot runtime profile')
     required={'docker','dockerd','containerd','containerd-shim-runc-v2','ctr','runc','docker-proxy','docker-init'}

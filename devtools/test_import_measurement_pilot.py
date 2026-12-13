@@ -60,7 +60,12 @@ printf '{"Results":[{"Class":"os-pkgs","Packages":[{}],"Vulnerabilities":%s},{"C
         for name in ('devtools/build-prebuilt.py','devtools/deploy-prebuilt.sh',
                      '.github/workflows/deploy.yml','devtools/import-resource-policy.json'):
             self.assertNotIn('PILOT_MEASURE_IMPORT',(ROOT/name).read_text(),name)
-        self.assertEqual(json.loads((ROOT/'devtools/import-resource-policy.json').read_text())['status'],'unmeasured')
+        policy=json.loads((ROOT/'devtools/import-resource-policy.json').read_text())
+        self.assertEqual(policy['status'],'approved-measurement-envelope')
+        self.assertLessEqual(policy['baseline_peak_bytes'], policy['max_import_peak_bytes'])
+        self.assertGreaterEqual(policy['reserve_bytes'],384*1024**2)
+        self.assertGreaterEqual(policy['disk_reserve_bytes'],10*1024**3)
+        self.assertNotIn('import-resource-policy.json', (ROOT/'.github/workflows/import-measurement-pilot.yml').read_text())
 
     def summarize(self,measurement,status=0,sca=0):
         path=ROOT/'devtools/summarize-import-pilot.py'

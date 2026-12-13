@@ -13,7 +13,7 @@ if [[ ${1:-} != --inside ]]; then
     [[ ! -L $tool_dir && $(realpath "$tool_dir") == "$RUNNER_TEMP"/factlens-docker29.* ]]
     tool_dir=$(realpath "$tool_dir")
     verifier=$(realpath devtools/verify-pilot-docker29.py)
-    profile=$(realpath devtools/docker29-pilot-profile.json)
+    profile=$(realpath devtools/docker29-import-profile.json)
     python3 "$verifier" "$tool_dir" "$profile"
   fi
   benchmark=$(mktemp -d "$RUNNER_TEMP/factlens-import-measure.XXXXXXXX")
@@ -21,7 +21,7 @@ if [[ ${1:-} != --inside ]]; then
   [[ $(sha256sum "$1" | cut -d' ' -f1) == "$2" ]]
   sudo systemd-run --quiet --wait --pipe \
     --unit="factlens-import-measure-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
-    --property=MemoryAccounting=yes --property=MemoryMax=3G \
+    --property=MemoryAccounting=yes --property=MemoryMax=3G --property=MemoryHigh=384M --property=MemorySwapMax=0 \
     --property=TasksMax=1024 --property=KillMode=control-group \
     bash "$(realpath "${BASH_SOURCE[0]}")" --inside "$benchmark" "$2" "$3" \
     "https://github.com/P-GISE/Fact-checking-website/actions/runs/$GITHUB_RUN_ID" "$(realpath "$1")" "$tool_dir" "$verifier" "$profile"
@@ -97,6 +97,10 @@ from pathlib import Path
 out,digest,url,folder=sys.argv[1:]; group=Path(folder)
 events=dict(line.split() for line in (group/'memory.events').read_text().splitlines())
 peak=int((group/'memory.peak').read_text())
+high=int((group/'memory.high').read_text())
+swap=int((group/'memory.swap.max').read_text())
+if high!=384*1024**2 or swap!=0:
+    raise SystemExit('Isolated import memory pressure limits were not applied')
 runtime=json.loads((Path(out).parent/'runtime.json').read_text())
 before=json.loads((Path(out).parent/'isolation-before.json').read_text())
 after=json.loads((Path(out).parent/'isolation-after.json').read_text())
@@ -107,7 +111,7 @@ if int(events.get('oom',0)) or int(events.get('oom_kill',0)) or peak<=0:
 Path(out).write_text(json.dumps({'schema':1,'status':'measurement-requires-review',
     'method':'isolated-daemon-stream-load-v1','platform':'linux/amd64',
     'image_archive_sha256':digest,'peak_total_bytes':peak,'oom_events':0,
-    'measurement_run_url':url,'disk_reserve_bytes':10*1024**3,
+    'memory_high_bytes':high,'memory_swap_max_bytes':swap,'measurement_run_url':url,'disk_reserve_bytes':10*1024**3,
     'docker_server_version':runtime['server_version'],'docker_driver':runtime['driver'],
     'docker_driver_status':runtime['driver_status'],
     'docker_server_components':json.loads((Path(out).parent/'components.json').read_text()),

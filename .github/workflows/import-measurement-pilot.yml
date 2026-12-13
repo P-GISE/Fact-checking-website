@@ -12,8 +12,8 @@ on:
       - devtools/verify-runtime-images.sh
       - devtools/test_runtime_image_contracts.py
       - docker/**
-      - devtools/docker29-pilot-profile.json
-      - devtools/prepare-docker29-pilot.sh
+      - devtools/docker29-import-profile.json
+      - devtools/prepare-import-engine.sh
       - devtools/verify-pilot-docker29.py
       - devtools/test_docker29_pilot.py
       - devtools/check-import-isolation.py
@@ -43,7 +43,7 @@ jobs:
           bash -n devtools/verify-runtime-images.sh
       - name: Prepare SHA-verified private Docker29 pilot tools without starting image
         id: private-docker
-        run: bash devtools/prepare-docker29-pilot.sh
+        run: bash devtools/prepare-import-engine.sh
       - name: Build three local images, measure isolated load, and summarize image SCA
         env:
           PILOT_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
