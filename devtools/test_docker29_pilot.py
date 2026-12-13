@@ -44,6 +44,10 @@ class Docker29PilotTests(unittest.TestCase):
                 self.assertNotIn(forbidden,source,name)
         helper=(ROOT/'devtools/measure-prebuilt-import.sh').read_text()
         self.assertIn('--property=MemoryMax=3G',helper)
+        self.assertIn('--property=MemoryHigh=384M',helper)
+        self.assertIn('--property=MemorySwapMax=0',helper)
+        self.assertIn("high!=384*1024**2 or swap!=0",helper)
+        self.assertIn("int((group/'memory.peak').read_text())",helper)
         self.assertIn('export PATH="$7:/usr/sbin:/usr/bin:/sbin:/bin"',helper)
         self.assertNotIn('--feature',helper)
 
