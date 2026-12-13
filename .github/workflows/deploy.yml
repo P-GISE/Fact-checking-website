@@ -143,8 +143,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Verify pinned tools for isolated import measurement
+        id: engine
+        run: bash devtools/prepare-import-engine.sh
       - name: Build and measure within reviewed import and storage envelope
         env:
+          MEASUREMENT_TOOLS: ${{ steps.engine.outputs.tool-dir }}
+          SOURCE_VISIBILITY: ${{ github.event.repository.visibility }}
           ARTIFACT_STORAGE_APPROVED: ${{ vars.FACTLENS_ARTIFACT_STORAGE_APPROVED }}
         run: python3 devtools/build-prebuilt.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

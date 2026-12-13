@@ -52,6 +52,11 @@ expected = sorted(f"factlens-{row['component']}-ci-pilot:{sys.argv[2]}" for row 
 if sys.argv[5]=='true':expected=sorted(f"factlens-{row['component']}:{sys.argv[2]}" for row in images)
 if sorted(tags) != expected or len(images) != 3:
     raise SystemExit('Combined Docker archive does not contain exactly the three expected images')
+if sys.argv[5]=='true':
+    sys.path.insert(0,'devtools')
+    from prebuilt_gate import validate_archive
+    expanded=validate_archive(archive,sys.argv[2],{row['component']:row['image_id'] for row in images},8*1024**3)
+    print(f'Validated import archive expanded size: {expanded}')
 with archive.open('rb') as stream:
     digest = hashlib.file_digest(stream, 'sha256').hexdigest()
 size = archive.stat().st_size

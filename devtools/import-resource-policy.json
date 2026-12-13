@@ -1,8 +1,11 @@
 {
   "schema": 1,
-  "status": "unmeasured",
+  "status": "approved-measurement-envelope",
   "method": "isolated-daemon-stream-load-v1",
   "platform": "linux/amd64",
-  "disk_reserve_bytes": 10737418240,
-  "reason": "No isolated Docker daemon/client/decompressor peak-memory and OOM measurement has been executed. Production import is blocked."
+  "baseline_run_url": "https://github.com/P-GISE/Fact-checking-website/actions/runs/49104921733",
+  "baseline_peak_bytes": 403902464,
+  "max_import_peak_bytes": 469762048,
+  "reserve_bytes": 402653184,
+  "disk_reserve_bytes": 10737418240
 }

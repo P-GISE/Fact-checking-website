@@ -43,6 +43,17 @@ def main():
                                 check=True,capture_output=True,text=True).stdout.strip()
         docker_root=Path(observed)
         if not docker_root.is_absolute() or not docker_root.is_dir(): raise GateError('Invalid Docker root')
+        if (policy.get('isolation_verified') is not True or policy.get('isolation_version')!=2
+                or policy.get('memory_high_bytes')!=384*1024**2 or policy.get('memory_swap_max_bytes')!=0
+                or policy.get('peak_total_bytes',0)>448*1024**2 or policy.get('reserve_bytes',0)<384*1024**2
+                or policy.get('measurement_run_url')!=f"https://github.com/P-GISE/Fact-checking-website/actions/runs/{manifest['run_id']}"):
+            raise GateError('Missing or out-of-policy isolated measurement')
+        runtime=json.loads(subprocess.check_output(['docker','--host=unix:///var/run/docker.sock','info',
+            '--format','{{json .}}'],text=True,stderr=subprocess.DEVNULL,timeout=30))
+        if (runtime.get('ServerVersion')!=policy.get('docker_server_version')
+                or runtime.get('Driver')!=policy.get('docker_driver')
+                or ['driver-type','io.containerd.snapshotter.v1'] not in runtime.get('DriverStatus',[])):
+            raise GateError('Docker import runtime differs from measurement')
         validate_resources(policy,digest,memory,shutil.disk_usage(args.archive.parent).free,
                            shutil.disk_usage(docker_root).free,args.archive.stat().st_size,expanded)
         subprocess.run(['docker','--host=unix:///var/run/docker.sock','compose','--env-file','.env.production',

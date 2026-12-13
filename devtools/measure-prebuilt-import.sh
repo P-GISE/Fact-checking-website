@@ -13,7 +13,7 @@ if [[ ${1:-} != --inside ]]; then
     [[ ! -L $tool_dir && $(realpath "$tool_dir") == "$RUNNER_TEMP"/factlens-docker29.* ]]
     tool_dir=$(realpath "$tool_dir")
     verifier=$(realpath devtools/verify-pilot-docker29.py)
-    profile=$(realpath devtools/docker29-pilot-profile.json)
+    profile=$(realpath devtools/docker29-import-profile.json)
     python3 "$verifier" "$tool_dir" "$profile"
   fi
   benchmark=$(mktemp -d "$RUNNER_TEMP/factlens-import-measure.XXXXXXXX")

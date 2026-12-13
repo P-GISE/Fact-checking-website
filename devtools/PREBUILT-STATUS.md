@@ -1,11 +1,11 @@
-# FactLens prebuilt source: source integration, default off
+# FactLens prebuilt delivery
 
-This branch contains an unactivated prebuilt delivery source path. Existing
-`deploy-production.sh`, `production-preflight.py` and their schema/build resource
-guards remain unchanged. The original path runs while the prebuilt flag is off.
-New build/publication/deploy jobs require an explicit prebuilt flag; the unmeasured
-policy additionally rejects build/publication even if that flag is accidentally enabled.
-No production flag, artifact publication or remote execution has been performed.
+A push to work runs verification. With FACTLENS_PREBUILT_ENABLED=true and
+FACTLENS_ARTIFACT_STORAGE_APPROVED=true, a public work push builds images on a
+standard Ubuntu runner. FACTLENS_DEPLOY_ENABLED=true also enables the production
+transaction. Keep approval off if the account can incur storage charges.
+The original server build still requires 1.5 GiB available and 10 GiB free.
+Do not switch to that path to bypass a failed import check.
 
 Implemented and tested:
 
@@ -21,43 +21,26 @@ Implemented and tested:
 - Artifact API identity and ZIP validators reject wrong repository/work/SHA/run/
   attempt/name/ID, expired artifacts, mismatched outer digest, extra ZIP entries,
   links/encryption/oversized files, wrong inner manifest and archive checksum. These
-  are wired before pinned SSH preparation in the disabled deploy-prebuilt job.
+  are wired before pinned SSH preparation in the deploy-prebuilt job.
 - Import preflight validates checksum, archive and private environment ownership;
   observes available memory and both scratch/Docker disk free space. An exact-bundle
   measured policy with no OOM and reserve is mandatory. Disk floor remains 10 GiB,
   additionally reserving compressed/new/rollback image space.
-- `import-resource-policy.json` deliberately remains **unmeasured** and rejects
-  import. The existing 1.5 GiB server-build guard remains unchanged.
-- A source-only isolated benchmark helper starts a private socket/data-root Docker
-  daemon inside a bounded cgroup. Copy, decompressor, client, daemon and its child
-  containerd share accounting. It inspects the three imported image tags and records
-  peak/OOM metadata. A measured result is still `measurement-requires-review`, not
-  an automatically trusted policy. The disabled build-publish path calls it for every exact bundle, subject to a source-reviewed measured envelope. It has not actually been executed.
-
-Source integration now includes build-publish needs security+verify, one retention-one-day
-artifact, exact API/ZIP/download verification before remote transfer, and a separate
-app-only import transaction preserving schema/bridge/active-work/health/recovery gates.
-Each built image additionally passes a fixed-SHA Trivy OS/library gate, rejecting
-unrecognized OS packages, missing API/worker libraries, findings or tool errors.
-It records DB/Redis mount identities, compares private environment in memory and restores
-Git state/environment on failure. It never builds on the server, prunes images, changes
-DB/Redis services, migrates data, or alters tunnel/cron/backup configuration.
-
-Still required before publication or production activation:
-
-1. Execute and independently review the isolated import measurement and a conservative
-   envelope/margin on an approved standard runner; source policy remains unmeasured.
-   Each future exact bundle is measured again within that reviewed envelope.
-2. Confirm account artifact quota and overage protection before setting the storage
-   approval variable. Public runner free usage is not artifact storage proof.
-3. Complete independent source review and Linux transaction regressions, then verify
-   real server available memory/disk and migration-free rollback bridge readiness.
-4. Explicit activation approval. No variables are modified by this PR. The original
-   1.5 GiB no-cache build preflight remains unchanged and is not a shortcut import gate.
-5. The image OS/library gate is implemented but has not actually run while the new
-   path is disabled. Its real findings remain unverified; do not claim image packages
-   or production import are proven safe.
-
-Local validation includes meaningful initial RED and adversarial provenance/resource/
-archive/artifact/workflow tests plus reused app-only transaction rollback scenarios.
-Actual Linux results and unmeasured constraints must be reported separately.
+- [Reviewed measurement](https://github.com/P-GISE/Fact-checking-website/actions/runs/49104921733)
+  recorded 403,902,464 bytes peak with no OOM, using isolated Docker 29.1.3,
+  containerd, the loader, decompressor and fresh archive copy in one cgroup.
+  The benchmark sets a 384 MiB soft memory threshold with no swap, retains the
+  3 GiB hard ceiling and records the actual peak. The CI kernel differs from S2.
+  Each exact bundle must stay under 448 MiB peak. The production check requires
+  that peak plus 384 MiB available, matching Docker engine and storage driver,
+  and 10 GiB plus the compressed archive and twice its expanded size.
+- Three offline smoke tests and OS/library checks run before publication. No
+  production credentials enter images or the isolated benchmark. One compressed
+  bundle of at most 250 MiB is retained for one day. The storage approval applies
+  only to a public repository with overage blocked. Recheck billing settings
+  before adding a payment method or changing repository visibility.
+- After deployment confirm the deployed SHA, all three running image IDs, public
+  and loopback health, and preserved database and Redis IDs and mounts. The
+  transaction retains prior images and restores the previous release on failure.
+  Any recovery marker requires manual reconciliation. The importer never prunes
+  images, performs migrations, or stops other services.
