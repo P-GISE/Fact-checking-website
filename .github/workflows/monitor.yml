@@ -85,6 +85,7 @@ jobs:
           assert fresh(sample(0)) and fresh(sample(26))
           assert not any((fresh([]), fresh(sample(27)), fresh(sample(-1)), fresh(sample(0, 0))))
           if not fresh(json.loads(os.environ['OFFSITE_METADATA'])):
+              print('::error::No valid offsite archive in the last 26 hours. Check whether offsite-backup.yml is enabled and inspect its latest upload run.')
               raise SystemExit('OFFSITE_BACKUP_MISSING_OR_STALE')
           print('OFFSITE_FRESH')
           PY
