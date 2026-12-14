@@ -12,6 +12,17 @@ import sys
 from prebuilt_gate import validate_resources, validate_archive, sha256_file, GateError
 
 
+def exit_code(error):
+    """Only signal known gate failures. Shell logs never receive exception text."""
+    if isinstance(error, GateError):
+        return {
+            'IMPORT_RESOURCE_DISK': 31,
+            'IMPORT_RESOURCE_MEMORY': 32,
+            'Docker import runtime differs from measurement': 33,
+        }.get(str(error).partition(':')[0], 1)
+    return 1
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--archive',type=Path,required=True)
@@ -58,9 +69,9 @@ def main():
                            shutil.disk_usage(docker_root).free,args.archive.stat().st_size,expanded)
         subprocess.run(['docker','--host=unix:///var/run/docker.sock','compose','--env-file','.env.production',
                         '-f','compose.production.yaml','config','--quiet'],check=True,capture_output=True)
-    except (GateError,OSError,ValueError,TypeError,KeyError,subprocess.CalledProcessError):
+    except (GateError,OSError,ValueError,TypeError,KeyError,subprocess.SubprocessError) as error:
         print('Prebuilt import preflight rejected; no image import or service mutation performed.',file=sys.stderr)
-        return 1
+        return exit_code(error)
     print('Measured prebuilt import resources and archive verified; no service mutation performed.')
     return 0
 
