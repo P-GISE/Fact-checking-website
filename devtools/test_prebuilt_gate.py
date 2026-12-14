@@ -1,5 +1,6 @@
 """Adversarial, offline checks: no GitHub credentials or Docker daemon required."""
 import copy
+import runpy
 import unittest
 import tempfile
 import tarfile
@@ -60,6 +61,17 @@ class RunGateTests(unittest.TestCase):
 
 
 class ResourceGateTests(unittest.TestCase):
+    def test_preflight_exit_codes_are_bounded(self):
+        preflight = runpy.run_path(str(Path(__file__).with_name('prebuilt-preflight.py')))
+        for message, expected in (
+            ('IMPORT_RESOURCE_DISK: reserve plus archive/new/rollback images required', 31),
+            ('IMPORT_RESOURCE_MEMORY: preserve existing services', 32),
+            ('Docker import runtime differs from measurement', 33),
+            ('unrelated error with private details', 1),
+        ):
+            self.assertEqual(preflight['exit_code'](GateError(message)), expected)
+        self.assertEqual(preflight['exit_code'](OSError('IMPORT_RESOURCE_DISK: path')), 1)
+
     def policy(self):
         return {'schema': 1, 'status': 'measured', 'method': 'isolated-daemon-stream-load-v1',
                 'image_archive_sha256': 'c' * 64, 'peak_total_bytes': 512 * 1024**2,

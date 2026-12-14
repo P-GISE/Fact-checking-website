@@ -142,7 +142,15 @@ for helper in prebuilt-preflight.py prebuilt_gate.py; do
 done
 python3 "$scratch/prebuilt-preflight.py" --archive "$incoming/images.tar.gz" \
   --manifest "$incoming/manifest.json" --policy "$incoming/manifest.json" \
-  --sha "$sha" >/dev/null 2>&1
+  --sha "$sha" >/dev/null 2>&1 || {
+  case $? in
+    31) stage=preflight-disk ;;
+    32) stage=preflight-memory ;;
+    33) stage=preflight-runtime ;;
+  esac
+  exit 1
+}
+stage=existing-services
 database_container=$("${compose[@]}" ps -q postgres 2>/dev/null)
 redis_container=$("${compose[@]}" ps -q redis 2>/dev/null)
 [[ $database_container =~ ^[a-zA-Z0-9_-]+$ && $redis_container =~ ^[a-zA-Z0-9_-]+$ ]] || fail 'Expected existing database and Redis containers.'

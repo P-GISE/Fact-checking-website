@@ -41,7 +41,20 @@ if [[ $1 == inspect && $3 == '{{json .Mounts}}' ]]; then
   else echo '[{"Name":"synthetic-volume"}]'; fi; exit 0
 fi
 if [[ $1 == inspect ]]; then''')
-        source=replace_required(source,'  devtools/production-preflight.py)', '  */prebuilt-preflight.py)')
+        source=replace_required(source,'  devtools/production-preflight.py)', '''  */prebuilt-preflight.py)
+    case "$SCENARIO" in
+      resource-disk) echo 'private diagnostic' >&2; exit 31 ;;
+      resource-memory) exit 32 ;;
+      runtime-mismatch) exit 33 ;;
+      unknown-error) echo 'private diagnostic'; exit 70 ;;
+    esac''')
+        source=replace_required(source,'run_case stale pass', '''for pair in resource-disk:preflight-disk resource-memory:preflight-memory runtime-mismatch:preflight-runtime unknown-error:preflight; do
+  run_case "${pair%:*}" fail
+  assert_absent '^docker load$|^compose up|^git merge '
+  grep -Fq "Deployment failed at ${pair#*:};" "$evidence/$SCENARIO.output.log"
+  if grep -q 'private diagnostic' "$evidence/$SCENARIO.output.log"; then exit 1; fi
+done
+run_case stale pass''')
         source=replace_required(source,'merged,switched,rolled-back', 'merged,imported,switched,rolled-back')
         source=replace_required(source,'if [[ $SCENARIO == stale ]]; then',
             '''if [[ $SCENARIO == stale || $SCENARIO == stale-before-import && -f $MOCK_HOME/merged || $SCENARIO == stale-before-rollout && -f $MOCK_HOME/imported ]]; then''')
