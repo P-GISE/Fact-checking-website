@@ -21,6 +21,12 @@ import recovery
 
 ROOT = Path.home() / 'factlens'
 OUTPUT = Path.home() / 'factlens-recovery'
+EXPORT_FAILURE_CODES = {
+    RuntimeError: {'DEPLOYMENT_BUSY', 'WRONG_TARGET'},
+    ValueError: {'PRIVATE_BACKUP_REQUIRED', 'NO_VALID_DAILY_BACKUP', 'INVALID_BACKUP',
+                 'FILE_CHANGED', 'SIZE_LIMIT', 'COMMAND_FAILED', 'WRONG_REPOSITORY',
+                 'INVALID_CODE_SHA'},
+}
 MAX_TOTAL = 132 * 1024 * 1024
 LIMITS = {'manifest.json': 8192, 'database/database.dump': recovery.MAX_DUMP,
           'database/manifest.json': 4096, 'config/production.env': 65536,
@@ -234,8 +240,13 @@ def main(argv=None):
         else:
             prepare(ROOT, args.archive, OUTPUT)
             print('PREPARED')
-    except Exception:
-        print('DISASTER_RECOVERY_FAILED', file=sys.stderr)
+    except Exception as error:
+        code = 'DISASTER_RECOVERY_FAILED'
+        # Never format an exception: it can include private paths or archive contents.
+        if (args.action == 'export' and len(error.args) == 1 and type(error.args[0]) is str
+                and error.args[0] in EXPORT_FAILURE_CODES.get(type(error), ())):
+            code = error.args[0]
+        print(code, file=sys.stderr)
         return 1
     return 0
 
