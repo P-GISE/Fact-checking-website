@@ -178,6 +178,38 @@ class DisasterRecoveryTests(unittest.TestCase):
         self.assertEqual(output.getvalue(), '')
         self.assertEqual(errors.getvalue(), 'DISASTER_RECOVERY_FAILED\n')
 
+    def test_cli_export_reports_only_known_failure_codes(self):
+        for error, expected in [
+            (RuntimeError('DEPLOYMENT_BUSY'), 'DEPLOYMENT_BUSY'),
+            (RuntimeError('WRONG_TARGET'), 'WRONG_TARGET'),
+            (ValueError('NO_VALID_DAILY_BACKUP'), 'NO_VALID_DAILY_BACKUP'),
+            (ValueError('INVALID_BACKUP'), 'INVALID_BACKUP'),
+            (ValueError('PRIVATE_BACKUP_REQUIRED'), 'PRIVATE_BACKUP_REQUIRED'),
+            (ValueError('INVALID_CODE_SHA'), 'INVALID_CODE_SHA'),
+            (ValueError('WRONG_REPOSITORY'), 'WRONG_REPOSITORY'),
+            (ValueError('COMMAND_FAILED'), 'COMMAND_FAILED'),
+            (ValueError('FILE_CHANGED'), 'FILE_CHANGED'),
+            (ValueError('SIZE_LIMIT'), 'SIZE_LIMIT'),
+            (ValueError('INVALID_BACKUP\nprivate information'), 'DISASTER_RECOVERY_FAILED'),
+            (ValueError('WRONG_TARGET', 'extra detail'), 'DISASTER_RECOVERY_FAILED'),
+            (ValueError(['SIZE_LIMIT']), 'DISASTER_RECOVERY_FAILED'),
+            (OSError('COMMAND_FAILED'), 'DISASTER_RECOVERY_FAILED'),
+        ]:
+            output, errors = io.StringIO(), io.StringIO()
+            with self.subTest(expected=expected), patch.object(self.dr, 'export', side_effect=error), \
+                    contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+                self.assertEqual(self.dr.main(['export']), 1)
+                self.assertEqual(output.getvalue(), '')
+                self.assertEqual(errors.getvalue(), expected + '\n')
+
+    def test_cli_prepare_still_reports_only_generic_failure(self):
+        output, errors = io.StringIO(), io.StringIO()
+        with patch.object(self.dr, 'prepare', side_effect=ValueError('INVALID_BACKUP')), \
+                contextlib.redirect_stdout(output), contextlib.redirect_stderr(errors):
+            self.assertEqual(self.dr.main(['prepare', '--archive', 'fixture.tar.gz']), 1)
+        self.assertEqual(output.getvalue(), '')
+        self.assertEqual(errors.getvalue(), 'DISASTER_RECOVERY_FAILED\n')
+
     def test_real_process_output_limit_failure_and_timeout(self):
         command = [sys.executable, '-c']
         self.assertEqual(self.real_command(command + ["print('ok', end='')"], 2), b'ok')
